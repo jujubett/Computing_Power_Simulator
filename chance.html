@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>处理器应用模拟器</title>
+    <style>
+        /* 1. 全局和布局 */
+        :root {
+            --color-green: #16a34a;
+            --color-green-text: #15803d;
+            --color-red: #dc2626;
+            --color-red-text: #b91c1c;
+            --color-blue-bg: #eef6ff;
+            --color-blue-border: #d0e7ff;
+            --color-blue-text-dark: #004a99;
+            --color-blue-text-header: #0056b3;
+            --color-border: #e5e7eb;
+            --color-bg-light: #f8f9fa;
+            --color-text-primary: #1f2937;
+            --color-text-secondary: #4b5563;
+            --color-shadow: rgba(0, 0, 0, 0.05);
+            --border-radius-md: 0.5rem;
+            --border-radius-lg: 0.75rem;
+            /* 更圆润的圆角 */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+            background-color: var(--color-bg-light);
+            color: var(--color-text-primary);
+            margin: 0;
+            padding: 2.5rem;
+            /* 增加一点外边距 */
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* 2. 顶部选择器和介绍框 */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            /* 让子项等高 */
+            gap: 1.5rem;
+        }
+
+        .select-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex-basis: 300px;
+            flex-grow: 1;
+        }
+
+        .select-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--color-text-secondary);
+            padding-left: 0.25rem;
+        }
+
+        #processor-select {
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius-md);
+            background-color: #ffffff;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.25em 1.25em;
+            cursor: pointer;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        #processor-select:focus {
+            outline: none;
+            border-color: var(--color-blue-text-header);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+        }
+
+        #intro-box {
+            flex-basis: 400px;
+            flex-grow: 2;
+            background-color: var(--color-blue-bg);
+            border: 1px solid var(--color-blue-border);
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px var(--color-shadow);
+            /* [修正 1] 设置最小高度，防止内容变化导致栏目抖动 */
+            min-height: 120px;
+        }
+
+        #intro-box h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.25rem;
+            color: var(--color-blue-text-header);
+        }
+
+        #intro-box p {
+            margin: 0.25rem 0 0 0;
+            color: var(--color-blue-text-dark);
+            line-height: 1.5;
+        }
+
+        /* 3. AI 任务网格 */
+        .divider {
+            border: 0;
+            border-top: 2px dashed var(--color-border);
+            margin: 1rem 0;
+        }
+
+        .task-grid-container h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .task-grid {
+            /* [修改] 调整列数，以容纳 6 个任务 */
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .task-card {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .task-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px var(--color-shadow), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+        }
+
+        .task-card h4 {
+            margin: 0 0 1rem 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .task-card p {
+            font-size: 0.9rem;
+            color: var(--color-text-secondary);
+            margin: 0.25rem 0;
+        }
+
+        .status-bar-container {
+            width: 100%;
+            height: 10px;
+            background-color: #e5e7eb;
+            border-radius: 5px;
+            margin: 1rem 0 0.5rem 0;
+            overflow: hidden;
+        }
+
+        .status-bar {
+            width: 0%;
+            height: 100%;
+            transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.3s ease;
+        }
+
+        .status-text {
+            font-weight: 600;
+            font-size: 0.9rem;
+            float: right;
+            transition: color 0.3s ease;
+        }
+
+        /* 4. 动态状态样式 */
+        .status-bar.can-handle {
+            background-color: var(--color-green);
+        }
+
+        .status-text.can-handle {
+            color: var(--color-green-text);
+        }
+
+        .status-bar.cannot-handle {
+            background-color: var(--color-red);
+        }
+
+        .status-text.cannot-handle {
+            color: var(--color-red-text);
+        }
+
+
+        /* 2. 活动介绍与注意事项 */
+        .info-section {
+            background-color: #e5ecf2;
+            border-radius: var(--border-radius-lg);
+            padding: 0rem 5rem 0rem 5rem;
+            box-shadow: 0 4px 6px -1px var(--color-shadow);
+            margin: 0rem 5rem 0rem 5rem;
+        }
+
+        .info-section h2 {
+            font-size: 2rem;
+            font-weight: 8000;
+            color: var(--color-blue-text-header);
+            margin-bottom: 1rem;
+        }
+
+        .info-section p {
+            font-size: 1rem;
+            color: var(--color-blue-text-dark);
+            line-height: 1.5;
+        }
+
+        .info-section ul {
+            margin-left: 1.5rem;
+            list-style-type: disc;
+        }
+
+        .info-section ul li {
+            font-size: 1rem;
+            color: var(--color-blue-text-dark);
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <section class="info-section">
+            <h2>处理器应用模拟器</h2>
+            <p>欢迎使用处理器应用模拟器！此模拟器可以帮助您比较不同类型的处理器在进行各种AI任务时的表现。</p>
+            <p>请注意：</p>
+            <ul>
+                <li>模拟器所使用的各类数据仅供参考。</li>
+                <li>实际上，计算时间、算力指标等数据，会因为其他硬件设备、环境差异等因素而变化。</li>
+            </ul>
+        </section>
+        <hr class="divider">
+        <header class="header">
+            <div class="select-group">
+                <label for="processor-select">选择处理器类型</label>
+                <select id="processor-select">
+                </select>
+            </div>
+
+            <section id="intro-box">
+                <h2 id="intro-title"></h2>
+                <p id="intro-desc"></p>
+                <p id="intro-specs"></p>
+            </section>
+        </header>
+
+        <hr class="divider">
+
+        <section class="task-grid-container">
+            <h3>AI计算任务</h3>
+            <div id="task-grid" class="task-grid">
+            </div>
+        </section>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- [数据修改] 1. 定义处理器数据 (保持一致) ---
+
+            const processors = {
+                'cpu': {
+                    name: '通用CPU（中央处理器）',
+                    TFLOPS: 0.1,
+                    description: '核心数量少，但性能相对较强。擅长执行串行计算和复杂控制任务。适合小规模模型或传统机器学习算法的训练。',
+                    ops_str: '约 0.1 TFLOPS'
+                },
+                'gpu': {
+                    name: '一般电脑GPU（消费级图形处理器）',
+                    TFLOPS: 10,
+                    description: '拥有数千个计算核心，能同时处理大量数据，适合中小规模模型的训练和推理任务。',
+                    ops_str: '约 10 TFLOPS'
+                },
+                'gpu_2': {
+                    name: '专业训练GPU（数据中心级显卡的图形处理器）',
+                    TFLOPS: 312,
+                    description: '具备大规模并行计算能力，是当前主流AI大模型训练的核心硬件。',
+                    ops_str: '约 312 TFLOPS'
+                },
+                'tpu': {
+                    name: 'TPU（张量处理器，如Tensor Processing Unit v4）',
+                    TFLOPS: 393,
+                    description: '由Google专为机器学习优化的加速器，在大规模神经网络训练中具备最高能效和吞吐量。',
+                    ops_str: '约 393 TFLOPS'
+                }, 'server': {
+                    name: 'GPU/TPU算力集群',
+                    TFLOPS: 10000,
+                    description: '由多台专业GPU或TPU组成的算力集群，可高效支撑超大规模AI模型的训练。',
+                    ops_str: '约 10000 TFLOPS'
+                }
+
+            }
+
+
+            // --- [数据修改] 2. 定义 6 个任务数据 ---
+
+            const tasks = [
+                {
+                    id: 'task-data-prep',
+                    name: '数据预处理',
+                    // [修正 2] 改为合法数值，用于安全比较。实际逻辑在下方特殊处理。
+                    required_TFLOPS: 0.01,
+                    required_TFLOPS_str: '无具体TFLOPS值', // 新增：用于显示
+                    time: '数分钟至数小时',
+                    color: '#eef2ff' // 蓝色 - 逻辑
+                },
+                {
+                    id: 'task-pic',
+                    name: '图片识别',
+                    required_TFLOPS: 0.5,
+                    time: '几秒',
+                    color: '#f0f9ff' // 浅蓝色 - 灵活
+                },
+                {
+                    id: 'task-small-model-train',
+                    name: '训练小规模的模型',
+                    required_TFLOPS: 6,
+                    time: '数小时',
+                    color: '#f0f9ff' // 浅蓝色 - 灵活
+                },
+                {
+                    id: 'task-medium-model-use',
+                    name: '自动驾驶',
+                    required_TFLOPS: 50,
+                    time: '实时',
+                    color: '#f4f3ff' // 浅紫色 - 通用
+                },
+                {
+                    id: 'task-large-model-train',
+                    name: '训练AI大模型',
+                    required_TFLOPS: '1000~100000',
+                    time: '数周',
+                    color: '#fdf2f8' // 粉色 - 并行
+                },
+            ];
+
+
+            // --- 获取元素引用 ---
+
+            const processorSelect = document.getElementById('processor-select');
+            const introTitle = document.getElementById('intro-title');
+            const introDesc = document.getElementById('intro-desc');
+            const introSpecs = document.getElementById('intro-specs');
+            const taskGrid = document.getElementById('task-grid');
+
+            // --- 核心功能函数 (无需修改) ---
+
+            // 1. 填充下拉选择框
+            function populateDropdown() {
+                for (const key in processors) {
+                    const processor = processors[key];
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = processor.name;
+                    processorSelect.appendChild(option);
+                }
+            }
+
+            // 2. 填充任务卡片
+            function populateTasks() {
+                taskGrid.innerHTML = ''; // 清空
+                tasks.forEach(task => {
+                    const card = document.createElement('article');
+                    card.className = 'task-card';
+                    card.id = task.id;
+                    card.style.backgroundColor = task.color; // 设置背景色
+
+                    const requiredTFLOPSDisplay = task.required_TFLOPS_str ? task.required_TFLOPS_str : `${task.required_TFLOPS} TFLOPS`;
+
+                    card.innerHTML = `
+                            <h4>${task.name}</h4>
+                            <p>所需算力: ${requiredTFLOPSDisplay}</p>
+                            <p>理想处理时间: ${task.time}</p>
+                            <div class="status-bar-container">
+                                <div class="status-bar"></div>
+                            </div>
+                            <span class="status-text"></span>
+                        `;
+                    taskGrid.appendChild(card);
+                });
+            }
+
+            // 3. 更新所有UI（核心逻辑）
+            function updateUI() {
+                // 获取当前选择的处理器
+                const selectedKey = processorSelect.value;
+                const processor = processors[selectedKey];
+                const currentTFLOPS = processor.TFLOPS;
+
+                // 更新介绍框
+                introTitle.textContent = processor.name; // 显示全名
+                introDesc.textContent = processor.description;
+                introSpecs.textContent = `算力指标: ${processor.TFLOPS} TFLOPS`;
+
+                // 更新所有任务卡片的状态
+                tasks.forEach(task => {
+                    const card = document.getElementById(task.id);
+                    if (!card) return;
+
+                    const statusBar = card.querySelector('.status-bar');
+                    const statusText = card.querySelector('.status-text');
+
+                    // [修正 2] 核心判断逻辑 - 特殊处理“数据预处理”任务
+                    if (task.id === 'task-data-prep') {
+                        if (selectedKey === 'cpu') {
+                            // CPU：最理想
+                            statusBar.className = 'status-bar can-handle';
+                            statusText.className = 'status-text can-handle';
+                            statusText.textContent = '擅长处理';
+                            statusBar.style.width = '100%';
+                        } else {
+                            // GPU/TPU：不适合
+                            statusBar.className = 'status-bar cannot-handle';
+                            statusText.className = 'status-text cannot-handle';
+                            statusText.textContent = '不适合';
+                            // 降低进度条以示区别
+                            statusBar.style.width = '50%';
+                        }
+                        return; // 处理完数据预处理任务后退出当前循环
+                    }
+
+                    // --- 正常 TFLOPS 任务判断 ---
+                    if (typeof task.required_TFLOPS != "number") {
+                        task.required_TFLOPS = 1000
+                    }
+
+                    if (currentTFLOPS >= task.required_TFLOPS) {
+                        // 可以处理
+                        statusBar.className = 'status-bar can-handle';
+                        statusText.className = 'status-text can-handle';
+                        statusText.textContent = '高效处理';
+                        statusBar.style.width = '100%';
+                    } else {
+                        // 不能处理
+                        statusBar.className = 'status-bar cannot-handle';
+                        statusText.className = 'status-text cannot-handle';
+
+                        // 计算算力满足的百分比
+                        let percentage = (currentTFLOPS / task.required_TFLOPS) * 100;
+
+                        if (percentage < 1) { // 如果连1%都达不到，显示“无能为力”
+                            statusText.textContent = '无能为力';
+                            percentage = 1;
+                        }
+                        else {
+                            statusText.textContent = `算力不足 (${Math.floor(percentage)}% 满足)`;
+                        }
+
+                        // 进度条显示红色，宽度为满足的百分比
+                        statusBar.style.width = percentage + '%';
+                    }
+                });
+            }
+
+            // --- 初始化和事件绑定 (无需修改) ---
+
+            // 1. 页面加载时，填充下拉框和任务卡片
+            populateDropdown();
+            populateTasks();
+
+            // 2. 立即执行一次UI更新，显示默认值
+            updateUI();
+
+            // 3. 绑定 "change" 事件，当用户切换选项时，更新UI
+            processorSelect.addEventListener('change', updateUI);
+
+        });
+    </script>
+
+</body>
+
+</html>
